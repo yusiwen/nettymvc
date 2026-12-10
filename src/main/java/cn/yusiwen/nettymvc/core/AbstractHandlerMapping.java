@@ -1,8 +1,11 @@
 package cn.yusiwen.nettymvc.core;
 
 import java.lang.reflect.Method;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import cn.yusiwen.nettymvc.core.annotation.Async;
 import cn.yusiwen.nettymvc.core.annotation.AsyncBatch;
@@ -19,9 +22,14 @@ import cn.yusiwen.nettymvc.core.handler.SimpleHandler;
 public abstract class AbstractHandlerMapping implements HandlerMapping {
 
     /**
+     * Logger
+     */
+    private static final Logger LOG = LoggerFactory.getLogger(AbstractHandlerMapping.class);
+
+    /**
      * Handler map
      */
-    private final Map<Object, AbstractHandler> handlerMap = new HashMap<>(64);
+    private final Map<Object, AbstractHandler> handlerMap = new ConcurrentHashMap<>(64);
 
     /**
      * 将Endpoint中被@Mapping标记的方法注册到映射表
@@ -53,7 +61,10 @@ public abstract class AbstractHandlerMapping implements HandlerMapping {
                 }
 
                 for (int type : types) {
-                    handlerMap.put(type, handler);
+                    AbstractHandler previous = handlerMap.putIfAbsent(type, handler);
+                    if (previous != null) {
+                        LOG.warn("重复的消息类型{}: {} 已被注册,忽略 {}", type, previous, handler);
+                    }
                 }
             }
         }

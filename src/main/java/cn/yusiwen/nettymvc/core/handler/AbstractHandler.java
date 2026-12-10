@@ -53,7 +53,9 @@ public abstract class AbstractHandler {
     public AbstractHandler(Object targetObject, Method targetMethod, String desc, boolean async) {
         this.targetObject = targetObject;
         this.targetMethod = targetMethod;
-        this.returnVoid = targetMethod.getReturnType().isAssignableFrom(Void.TYPE);
+        Class<?> returnType = targetMethod.getReturnType();
+        // A method that returns the Void wrapper cannot produce a response either.
+        this.returnVoid = returnType == Void.TYPE || returnType == Void.class;
         this.async = async;
         if (desc == null || desc.isEmpty()) {
             desc = targetMethod.getName();
