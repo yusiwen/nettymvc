@@ -1,7 +1,6 @@
 package cn.yusiwen.nettymvc.core.handler;
 
 import java.lang.reflect.Method;
-import java.lang.reflect.Type;
 
 import cn.yusiwen.nettymvc.core.model.Message;
 import cn.yusiwen.nettymvc.session.Session;
@@ -61,21 +60,17 @@ public abstract class AbstractHandler {
         }
         this.desc = desc;
 
-        Type[] paraTypes = targetMethod.getGenericParameterTypes();
-        int[] types = new int[paraTypes.length];
-        try {
-            for (int i = 0; i < paraTypes.length; i++) {
-                Type type = paraTypes[i];
-                Class<?> clazz = (Class<?>) type;
-
-                if (Message.class.isAssignableFrom(clazz)) {
-                    types[i] = MESSAGE;
-                } else if (Session.class.isAssignableFrom(clazz)) {
-                    types[i] = SESSION;
-                }
+        // Raw parameter types: a generic parameter such as List<Message> is a
+        // ParameterizedType and cannot be cast to Class.
+        Class<?>[] parameterClasses = targetMethod.getParameterTypes();
+        int[] types = new int[parameterClasses.length];
+        for (int i = 0; i < parameterClasses.length; i++) {
+            Class<?> clazz = parameterClasses[i];
+            if (Message.class.isAssignableFrom(clazz)) {
+                types[i] = MESSAGE;
+            } else if (Session.class.isAssignableFrom(clazz)) {
+                types[i] = SESSION;
             }
-        } catch (Exception e) {
-            throw new RuntimeException(e);
         }
         this.parameterTypes = types;
     }
