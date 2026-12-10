@@ -1,15 +1,22 @@
 package cn.yusiwen.nettymvc;
 
 import java.io.IOException;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 import cn.yusiwen.nettymvc.codec.MyMessageDecoder;
 import cn.yusiwen.nettymvc.codec.MyMessageEncoder;
 import cn.yusiwen.nettymvc.core.DefaultHandlerMapping;
 import cn.yusiwen.nettymvc.endpoint.MyHandlerInterceptor;
+import cn.yusiwen.nettymvc.session.Session;
+import cn.yusiwen.nettymvc.session.SessionListener;
 import cn.yusiwen.nettymvc.session.SessionManager;
 
 /**
@@ -36,12 +43,69 @@ final class ServerTestSupport {
                 .setHandlerInterceptor(new MyHandlerInterceptor()).setSessionManager(new SessionManager()).build();
     }
 
+    static AbstractServer udpServer(int port, String name, SessionManager sessionManager, int readerIdleSeconds) {
+        return new NettyConfig.Builder().setPort(port).setName(name).setEnableUDP(true)
+                .setIdleStateTime(readerIdleSeconds, 0, 0)
+                .setDelimiters(new byte[][] {"|".getBytes(StandardCharsets.UTF_8)})
+                .setDecoder(new MyMessageDecoder()).setEncoder(new MyMessageEncoder())
+                .setHandlerMapping(new DefaultHandlerMapping("cn.yusiwen.nettymvc.endpoint"))
+                .setHandlerInterceptor(new MyHandlerInterceptor()).setSessionManager(sessionManager).build();
+    }
+
+    /**
+     * Counts session lifecycle events so a test can assert that a session was kept or reaped.
+     */
+    static final class RecordingSessionListener implements SessionListener {
+
+        final AtomicInteger created = new AtomicInteger();
+        final AtomicInteger destroyed = new AtomicInteger();
+
+        @Override
+        public void sessionCreated(Session session) {
+            created.incrementAndGet();
+        }
+
+        @Override
+        public void sessionDestroyed(Session session) {
+            destroyed.incrementAndGet();
+        }
+    }
+
+    /**
+     * A UDP client that keeps one source port, so the server sees a single sender.
+     */
+    static final class UdpClient implements AutoCloseable {
+
+        private final DatagramSocket socket;
+        private final InetSocketAddress target;
+
+        UdpClient(int port) throws IOException {
+            this.socket = new DatagramSocket();
+            this.target = new InetSocketAddress(InetAddress.getLoopbackAddress(), port);
+        }
+
+        void send(String payload) throws IOException {
+            byte[] bytes = payload.getBytes(StandardCharsets.UTF_8);
+            socket.send(new DatagramPacket(bytes, bytes.length, target));
+        }
+
+        @Override
+        public void close() {
+            socket.close();
+        }
+    }
+
     /**
      * Counts live threads whose name starts with {@code prefix}.
      */
     static long threadsNamed(String prefix) {
         return Thread.getAllStackTraces().keySet().stream().filter(Thread::isAlive)
                 .filter(thread -> thread.getName().startsWith(prefix)).count();
+    }
+
+    static long threadsEndingWith(String suffix) {
+        return Thread.getAllStackTraces().keySet().stream().filter(Thread::isAlive)
+                .filter(thread -> thread.getName().endsWith(suffix)).count();
     }
 
     static boolean waitFor(BooleanSupplier condition, long timeoutMillis) throws InterruptedException {

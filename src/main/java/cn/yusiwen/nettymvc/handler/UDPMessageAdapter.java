@@ -5,6 +5,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
@@ -34,6 +35,12 @@ public class UDPMessageAdapter extends ChannelInboundHandlerAdapter {
      * Logger
      */
     private static final Logger LOG = LoggerFactory.getLogger(UDPMessageAdapter.class);
+
+    /**
+     * Upper bound for the idle check interval. A long readerIdleTime still needs a
+     * regular wake-up so sessions created between checks are not ignored.
+     */
+    private static final long MAX_IDLE_CHECK_INTERVAL = 10_000L;
 
     /**
      * SessionManager
@@ -83,34 +90,27 @@ public class UDPMessageAdapter extends ChannelInboundHandlerAdapter {
     }
 
     @Override
-    @SuppressWarnings("PMD.AvoidManuallyCreateThreadRule")
     public void channelActive(ChannelHandlerContext ctx) {
-        Thread thread = new Thread(() -> {
-            for (;;) {
-                long nextDelay = readerIdleTime;
-                long now = System.currentTimeMillis();
+        // 0 (or a negative value) disables idle detection; scheduling a task with
+        // such a delay would busy-spin and reap every session immediately.
+        if (readerIdleTime <= 0) {
+            return;
+        }
 
-                for (Session session : sessionMap.values()) {
-                    long time = readerIdleTime - (now - session.getLastAccessedTime());
+        long interval = Math.min(readerIdleTime, MAX_IDLE_CHECK_INTERVAL);
+        ScheduledFuture<?> task = ctx.executor().scheduleWithFixedDelay(this::reapIdleSessions, interval, interval,
+                TimeUnit.MILLISECONDS);
+        ctx.channel().closeFuture().addListener(future -> task.cancel(false));
+    }
 
-                    if (time <= 0) {
-                        LOG.warn(">>>>>终端心跳超时 {}", session);
-                        session.invalidate();
-                    } else {
-                        nextDelay = Math.min(time, nextDelay);
-                    }
-                }
-                try {
-                    Thread.sleep(nextDelay);
-                } catch (Throwable e) {
-                    LOG.warn("IdleStateScheduler", e);
-                }
+    private void reapIdleSessions() {
+        long now = System.currentTimeMillis();
+        for (Session session : sessionMap.values()) {
+            if (readerIdleTime - (now - session.getLastAccessedTime()) <= 0) {
+                LOG.warn(">>>>>终端心跳超时 {}", session);
+                session.invalidate();
             }
-        });
-        thread.setName(Thread.currentThread().getName() + "-c");
-        thread.setPriority(Thread.MIN_PRIORITY);
-        thread.setDaemon(true);
-        thread.start();
+        }
     }
 
     private static class DelimiterBasedFrameImpl extends UDPMessageAdapter {
@@ -130,6 +130,7 @@ public class UDPMessageAdapter extends ChannelInboundHandlerAdapter {
             DatagramPacket packet = (DatagramPacket) msg;
             ByteBuf buf = packet.content();
             Session session = getSession(ctx, packet.sender());
+            session.access();
 
             try {
                 List<ByteBuf> out = decode(buf);
