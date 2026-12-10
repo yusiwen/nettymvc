@@ -14,8 +14,10 @@ public class MyMessageEncoder implements MessageEncoder<MyMessage> {
     public ByteBuf encode(MyMessage message, Session session) {
         MyHeader header = message.getHeader();
 
-        String msg = header.getClientId() + ',' + header.getType() + ',' + header.getSerialNo() + ';'
-                + message.getBody();
+        // The sample protocol frames messages with '|', so the encoder must write
+        // the same delimiters the frame decoder strips.
+        String msg = '|' + header.getClientId() + ',' + header.getType() + ',' + header.getSerialNo() + ';'
+                + message.getBody() + '|';
 
         byte[] bytes = msg.getBytes(StandardCharsets.UTF_8);
         return Unpooled.wrappedBuffer(bytes);

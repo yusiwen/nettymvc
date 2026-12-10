@@ -1,6 +1,8 @@
 package cn.yusiwen.nettymvc;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
@@ -106,6 +108,25 @@ final class ServerTestSupport {
     static long threadsEndingWith(String suffix) {
         return Thread.getAllStackTraces().keySet().stream().filter(Thread::isAlive)
                 .filter(thread -> thread.getName().endsWith(suffix)).count();
+    }
+
+    /**
+     * Reads until the closing delimiter (the first byte is the opening one) or the
+     * size limit, so a split response cannot truncate the assertion.
+     */
+    static String readDelimited(InputStream in, char delimiter, int maxChars) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        int current;
+        while ((current = in.read()) != -1) {
+            out.write(current);
+            if (current == delimiter && out.size() > 1) {
+                break;
+            }
+            if (out.size() >= maxChars) {
+                break;
+            }
+        }
+        return new String(out.toByteArray(), StandardCharsets.UTF_8);
     }
 
     static boolean waitFor(BooleanSupplier condition, long timeoutMillis) throws InterruptedException {

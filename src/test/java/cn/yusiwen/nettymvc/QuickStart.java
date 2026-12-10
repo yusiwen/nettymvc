@@ -20,7 +20,7 @@ public class QuickStart {
                 // .setThreadGroup(0, 1)
                 .setDelimiters(new byte[][] {"|".getBytes(StandardCharsets.UTF_8)}).setDecoder(new MyMessageDecoder())
                 .setEncoder(new MyMessageEncoder())
-                .setHandlerMapping(new DefaultHandlerMapping("io.github.yezhihao.netmc.endpoint"))
+                .setHandlerMapping(new DefaultHandlerMapping("cn.yusiwen.nettymvc.endpoint"))
                 .setHandlerInterceptor(new MyHandlerInterceptor()).setSessionManager(new SessionManager())
                 .setEnableUDP(true).setEnableStopwatch(true).build();
         udpServer.start();
@@ -28,7 +28,7 @@ public class QuickStart {
         AbstractServer tcpServer = new NettyConfig.Builder().setPort(port).setMaxFrameLength(2048)
                 .setDelimiters(new byte[][] {"|".getBytes(StandardCharsets.UTF_8)}).setDecoder(new MyMessageDecoder())
                 .setEncoder(new MyMessageEncoder())
-                .setHandlerMapping(new DefaultHandlerMapping("io.github.yezhihao.netmc.endpoint"))
+                .setHandlerMapping(new DefaultHandlerMapping("cn.yusiwen.nettymvc.endpoint"))
                 .setHandlerInterceptor(new MyHandlerInterceptor()).setSessionManager(new SessionManager())
                 .setEnableStopwatch(true).build();
         tcpServer.start();
