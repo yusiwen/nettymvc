@@ -48,35 +48,45 @@ public abstract class AbstractServer {
     public synchronized boolean start() {
         if (isRunning) {
             LOG.info("==={}已经启动,port:{}===", config.name, config.port);
-            return isRunning;
+            return true;
         }
 
         AbstractBootstrap bootstrap = initialize();
         ChannelFuture future = bootstrap.bind(config.port).awaitUninterruptibly();
+        if (!future.isSuccess()) {
+            LOG.error("==={}启动失败,port:{}===", config.name, config.port, future.cause());
+            // Release the groups created by initialize(); nothing is listening.
+            stop();
+            return false;
+        }
+
+        isRunning = true;
         future.channel().closeFuture().addListener(f -> {
             if (isRunning) {
                 stop();
             }
         });
-        if (future.cause() != null) {
-            LOG.error("启动失败", future.cause());
-        }
-
-        if (isRunning == future.isSuccess()) {
-            LOG.info("==={}启动成功,port:{}===", config.name, config.port);
-        }
-        return isRunning;
+        LOG.info("==={}启动成功,port:{}===", config.name, config.port);
+        return true;
     }
 
     public synchronized void stop() {
+        boolean wasRunning = isRunning;
         isRunning = false;
-        bossGroup.shutdownGracefully();
+        if (bossGroup != null) {
+            bossGroup.shutdownGracefully();
+            bossGroup = null;
+        }
         if (workerGroup != null) {
             workerGroup.shutdownGracefully();
+            workerGroup = null;
         }
         if (businessGroup != null) {
             businessGroup.shutdown();
+            businessGroup = null;
         }
-        LOG.info("==={}已经停止,port:{}===", config.name, config.port);
+        if (wasRunning) {
+            LOG.info("==={}已经停止,port:{}===", config.name, config.port);
+        }
     }
 }
