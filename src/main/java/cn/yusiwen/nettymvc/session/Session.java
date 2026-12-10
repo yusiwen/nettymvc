@@ -2,11 +2,11 @@ package cn.yusiwen.nettymvc.session;
 
 import java.net.InetSocketAddress;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
@@ -70,7 +70,7 @@ public class Session {
     /**
      * Last accessed time
      */
-    private long lastAccessedTime;
+    private volatile long lastAccessedTime;
     /**
      * Attributes
      */
@@ -79,11 +79,11 @@ public class Session {
     /**
      * Session id
      */
-    private String sessionId;
+    private volatile String sessionId;
     /**
      * Client id
      */
-    private String clientId;
+    private volatile String clientId;
     /**
      * Serial No.
      */
@@ -92,7 +92,7 @@ public class Session {
     /**
      * Topic subscribers map
      */
-    private final Map<String, MonoSink> topicSubscribers = new HashMap<>();
+    private final Map<String, MonoSink> topicSubscribers = new ConcurrentHashMap<>();
 
     public Session(SessionManager sessionManager, Channel channel, InetSocketAddress remoteAddress,
             Function<Session, Boolean> remover, boolean udp) {
@@ -106,9 +106,9 @@ public class Session {
         this.udp = udp;
 
         if (sessionManager != null && sessionManager.getSessionKeyClass() != null) {
-            this.attributes = new EnumMap(sessionManager.getSessionKeyClass());
+            this.attributes = Collections.synchronizedMap(new EnumMap(sessionManager.getSessionKeyClass()));
         } else {
-            this.attributes = new TreeMap<>();
+            this.attributes = new ConcurrentHashMap<>();
         }
     }
 
@@ -307,12 +307,10 @@ public class Session {
     }
 
     private Mono subscribe(String key) {
-        synchronized (topicSubscribers) {
-            if (!topicSubscribers.containsKey(key)) {
-                return Mono.create(sink -> topicSubscribers.put(key, sink));
-            }
+        if (topicSubscribers.containsKey(key)) {
+            return null;
         }
-        return null;
+        return Mono.create(sink -> topicSubscribers.put(key, sink));
     }
 
     private void unsubscribe(String key) {
