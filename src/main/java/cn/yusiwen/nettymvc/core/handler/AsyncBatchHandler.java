@@ -55,24 +55,33 @@ public class AsyncBatchHandler extends AbstractHandler {
     /**
      * Warning lines
      */
-    private final int warningLines;
+    private final long warningLines;
 
     public AsyncBatchHandler(Object actionClass, Method actionMethod, String desc, int poolSize, int maxElements,
             int maxWait) {
         super(actionClass, actionMethod, desc);
 
         Class<?>[] parameterTypes = actionMethod.getParameterTypes();
-        if (parameterTypes.length > 1) {
-            throw new RuntimeException("@AsyncBatch方法仅支持一个List参数:" + actionMethod);
+        if (parameterTypes.length != 1) {
+            throw new IllegalArgumentException("@AsyncBatch方法必须且只能有一个List参数:" + actionMethod);
         }
         if (!parameterTypes[0].isAssignableFrom(List.class)) {
-            throw new RuntimeException("@AsyncBatch方法的参数不是List类型:" + actionMethod);
+            throw new IllegalArgumentException("@AsyncBatch方法的参数不是List类型:" + actionMethod);
+        }
+        if (poolSize < 1) {
+            throw new IllegalArgumentException("poolSize must be >= 1: " + poolSize);
+        }
+        if (maxElements < 1) {
+            throw new IllegalArgumentException("maxElements must be >= 1: " + maxElements);
+        }
+        if (maxWait < 1) {
+            throw new IllegalArgumentException("maxWait must be >= 1: " + maxWait);
         }
 
         this.poolSize = poolSize;
         this.maxElements = maxElements;
         this.maxWait = maxWait;
-        this.warningLines = maxElements * poolSize * 50;
+        this.warningLines = (long) maxElements * poolSize * 50L;
 
         this.queue = new ConcurrentLinkedQueue<>();
         this.executor = new ThreadPoolExecutor(this.poolSize, this.poolSize, 1000L, TimeUnit.MILLISECONDS,
