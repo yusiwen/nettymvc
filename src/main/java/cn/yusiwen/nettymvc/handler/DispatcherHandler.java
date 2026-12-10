@@ -9,6 +9,7 @@ import cn.yusiwen.nettymvc.core.HandlerInterceptor;
 import cn.yusiwen.nettymvc.core.HandlerMapping;
 import cn.yusiwen.nettymvc.core.handler.AbstractHandler;
 import cn.yusiwen.nettymvc.core.model.Message;
+import cn.yusiwen.nettymvc.core.model.Response;
 import cn.yusiwen.nettymvc.session.AbstractPacket;
 import cn.yusiwen.nettymvc.session.Session;
 import cn.yusiwen.nettymvc.util.StopWatch;
@@ -82,6 +83,12 @@ public class DispatcherHandler<T extends Message> extends ChannelInboundHandlerA
 
         AbstractPacket<T> packet = (AbstractPacket<T>) msg;
         T request = packet.getMessage();
+
+        // A response with a waiting request completes it instead of being dispatched.
+        if (request instanceof Response && packet.getSession().response(request)) {
+            return;
+        }
+
         AbstractHandler handler = handlerMapping.getHandler(request.getMessageId());
 
         if (handler == null) {
