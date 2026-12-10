@@ -87,7 +87,7 @@ public class NettyConfig {
     /**
      * Stopwatch
      */
-    protected boolean enableStopwatch;
+    protected final boolean enableStopwatch;
 
     private NettyConfig(int workerGroup, int businessGroup, int readerIdleTime, int writerIdleTime, int allIdleTime,
             Integer port, Integer maxFrameLength, LengthField lengthField, Delimiter[] delimiters,
@@ -99,7 +99,12 @@ public class NettyConfig {
         ObjectUtil.checkNotNull(decoder, "decoder");
         ObjectUtil.checkNotNull(encoder, "encoder");
         ObjectUtil.checkNotNull(handlerMapping, "handlerMapping");
-        ObjectUtil.checkNotNull(handlerInterceptor, "handlerInterceptor");
+        if (handlerInterceptor == null) {
+            // The interceptor methods are all defaulted, so an empty implementation
+            // is a no-op interceptor.
+            handlerInterceptor = new HandlerInterceptor() {
+            };
+        }
         if (!enableUDP) {
             ObjectUtil.checkNotNull(maxFrameLength, "maxFrameLength");
             ObjectUtil.checkPositive(maxFrameLength, "maxFrameLength");
@@ -133,8 +138,13 @@ public class NettyConfig {
         }
     }
 
-    public AbstractServer build() {
-        return server;
+    /**
+     * Starts the server configured by this instance.
+     *
+     * @return true when the port is bound
+     */
+    public boolean start() {
+        return server.start();
     }
 
     public static NettyConfig.Builder custom() {
@@ -316,7 +326,7 @@ public class NettyConfig {
             return this;
         }
 
-        public Builder setDelimiters(byte[][] delimiters) {
+        public Builder setDelimiterBytes(byte[][] delimiters) {
             Delimiter[] t = new Delimiter[delimiters.length];
             for (int i = 0; i < delimiters.length; i++) {
                 t[i] = new Delimiter(delimiters[i]);
@@ -370,11 +380,11 @@ public class NettyConfig {
             return this;
         }
 
-        public AbstractServer build() {
+        public NettyConfig build() {
             return new NettyConfig(this.workerCore, this.businessCore, this.readerIdleTime, this.writerIdleTime,
                     this.allIdleTime, this.port, this.maxFrameLength, this.lengthField, this.delimiters, this.decoder,
                     this.encoder, this.handlerMapping, this.handlerInterceptor, this.sessionManager, this.enableUDP,
-                    this.enableStopwatch, this.name).build();
+                    this.enableStopwatch, this.name);
         }
     }
 }

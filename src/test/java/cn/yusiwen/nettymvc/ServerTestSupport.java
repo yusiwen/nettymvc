@@ -37,21 +37,29 @@ final class ServerTestSupport {
         }
     }
 
-    static AbstractServer tcpServer(int port, String name) {
+    static NettyConfig tcpConfig(int port, String name) {
         return new NettyConfig.Builder().setPort(port).setName(name).setMaxFrameLength(2048)
-                .setDelimiters(new byte[][] {"|".getBytes(StandardCharsets.UTF_8)})
+                .setDelimiterBytes(new byte[][] {"|".getBytes(StandardCharsets.UTF_8)})
                 .setDecoder(new MyMessageDecoder()).setEncoder(new MyMessageEncoder())
                 .setHandlerMapping(new DefaultHandlerMapping("cn.yusiwen.nettymvc.endpoint"))
                 .setHandlerInterceptor(new MyHandlerInterceptor()).setSessionManager(new SessionManager()).build();
     }
 
-    static AbstractServer udpServer(int port, String name, SessionManager sessionManager, int readerIdleSeconds) {
+    static AbstractServer tcpServer(int port, String name) {
+        return tcpConfig(port, name).getServer();
+    }
+
+    static NettyConfig udpConfig(int port, String name, SessionManager sessionManager, int readerIdleSeconds) {
         return new NettyConfig.Builder().setPort(port).setName(name).setEnableUDP(true)
                 .setIdleStateTime(readerIdleSeconds, 0, 0)
-                .setDelimiters(new byte[][] {"|".getBytes(StandardCharsets.UTF_8)})
+                .setDelimiterBytes(new byte[][] {"|".getBytes(StandardCharsets.UTF_8)})
                 .setDecoder(new MyMessageDecoder()).setEncoder(new MyMessageEncoder())
                 .setHandlerMapping(new DefaultHandlerMapping("cn.yusiwen.nettymvc.endpoint"))
                 .setHandlerInterceptor(new MyHandlerInterceptor()).setSessionManager(sessionManager).build();
+    }
+
+    static AbstractServer udpServer(int port, String name, SessionManager sessionManager, int readerIdleSeconds) {
+        return udpConfig(port, name, sessionManager, readerIdleSeconds).getServer();
     }
 
     /**
