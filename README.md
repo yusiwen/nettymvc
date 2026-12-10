@@ -86,10 +86,10 @@ public class QuickStart {
     public static final int port = 7611;
 
     public static void main(String[] args) {
-        AbstractServer tcpServer = new NettyConfig.Builder()
+        NettyConfig config = new NettyConfig.Builder()
             .setPort(port)
             .setMaxFrameLength(2048)
-            .setDelimiters(new byte[][] {"|".getBytes(StandardCharsets.UTF_8)})
+            .setDelimiterBytes(new byte[][] {"|".getBytes(StandardCharsets.UTF_8)})
             .setDecoder(new MyMessageDecoder())
             .setEncoder(new MyMessageEncoder())
             .setHandlerMapping(new DefaultHandlerMapping("com.example.endpoints"))
@@ -97,7 +97,7 @@ public class QuickStart {
             .setSessionManager(new SessionManager())
             .setEnableStopwatch(true)
             .build();
-        tcpServer.start();
+        config.start();
     }
 }
 ```
@@ -120,7 +120,7 @@ NettyConfig.Builder builder = new NettyConfig.Builder()
     
     // Frame configuration
     .setMaxFrameLength(2048)
-    .setDelimiters(new byte[][] {"delimiter".getBytes()})
+    .setDelimiterBytes(new byte[][] {"delimiter".getBytes(StandardCharsets.UTF_8)})
     .setLengthField(new LengthField(0, 4, 0, 0))
     
     // Message handling
@@ -138,8 +138,8 @@ NettyConfig.Builder builder = new NettyConfig.Builder()
     // Performance monitoring
     .setEnableStopwatch(true);
 
-AbstractServer server = builder.build();
-server.start();
+NettyConfig config = builder.build();
+config.start();
 ```
 
 ## Handler Mapping

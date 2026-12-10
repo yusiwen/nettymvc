@@ -19,7 +19,9 @@ public interface HandlerInterceptor<T extends Message> {
      *            Session
      * @return Response 未找到对应的Handle
      */
-    T notSupported(T request, Session session);
+    default T notSupported(T request, Session session) {
+        return null;
+    }
 
     /**
      * @param request
@@ -28,7 +30,9 @@ public interface HandlerInterceptor<T extends Message> {
      *            Session
      * @return boolean 调用之前
      */
-    boolean beforeHandle(T request, Session session);
+    default boolean beforeHandle(T request, Session session) {
+        return true;
+    }
 
     /**
      * @param request
@@ -37,7 +41,9 @@ public interface HandlerInterceptor<T extends Message> {
      *            Session
      * @return Response 调用之后，返回值为void的
      */
-    T successful(T request, Session session);
+    default T successful(T request, Session session) {
+        return null;
+    }
 
     /**
      * 调用之后，有返回值的
@@ -49,7 +55,8 @@ public interface HandlerInterceptor<T extends Message> {
      * @param session
      *            Session
      */
-    void afterHandle(T request, T response, Session session);
+    default void afterHandle(T request, T response, Session session) {
+    }
 
     /**
      * @param request
@@ -60,5 +67,7 @@ public interface HandlerInterceptor<T extends Message> {
      *            Exception
      * @return Response 调用之后抛出异常的
      */
-    T exceptional(T request, Session session, Exception e);
+    default T exceptional(T request, Session session, Exception e) {
+        return null;
+    }
 }
