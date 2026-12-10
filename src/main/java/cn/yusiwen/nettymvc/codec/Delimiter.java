@@ -1,5 +1,7 @@
 package cn.yusiwen.nettymvc.codec;
 
+import io.netty.util.internal.ObjectUtil;
+
 /**
  * @author yusiwen
  */
@@ -18,6 +20,10 @@ public class Delimiter {
     }
 
     public Delimiter(byte[] value, boolean strip) {
+        ObjectUtil.checkNotNull(value, "value");
+        if (value.length == 0) {
+            throw new IllegalArgumentException("delimiter must not be empty");
+        }
         this.value = value;
         this.strip = strip;
     }

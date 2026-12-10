@@ -3,6 +3,8 @@ package cn.yusiwen.nettymvc.codec;
 import static io.netty.util.internal.ObjectUtil.checkPositive;
 import static io.netty.util.internal.ObjectUtil.checkPositiveOrZero;
 
+import io.netty.util.internal.ObjectUtil;
+
 /**
  * @author yusiwen
  */
@@ -45,6 +47,11 @@ public class LengthField {
         checkPositive(maxFrameLength, "maxFrameLength_LengthField");
         checkPositiveOrZero(offset, "lengthFieldOffset");
         checkPositiveOrZero(initialBytesToStrip, "initialBytesToStrip");
+        ObjectUtil.checkNotNull(prefix, "prefix");
+        if (length != 2 && length != 3 && length != 4) {
+            throw new IllegalArgumentException(
+                    "lengthFieldLength must be 2, 3 or 4: " + length);
+        }
         if (offset > maxFrameLength - length) {
             throw new IllegalArgumentException("maxFrameLength_LengthField (" + maxFrameLength
                     + ") must be equal to or greater than lengthFieldOffset (" + offset + ") + lengthFieldLength ("
