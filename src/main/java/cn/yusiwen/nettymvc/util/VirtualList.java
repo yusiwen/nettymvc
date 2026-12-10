@@ -28,6 +28,9 @@ public class VirtualList<E> extends AbstractList<E> implements RandomAccess, Ser
     private final int size;
 
     public VirtualList(E[] array, int length) {
+        if (length < 0 || length > array.length) {
+            throw new IllegalArgumentException("length must be between 0 and " + array.length + ": " + length);
+        }
         this.elementData = array;
         this.size = length;
     }
@@ -39,7 +42,7 @@ public class VirtualList<E> extends AbstractList<E> implements RandomAccess, Ser
 
     @Override
     public Object[] toArray() {
-        return elementData.clone();
+        return Arrays.copyOf(elementData, size);
     }
 
     @Override
@@ -57,6 +60,9 @@ public class VirtualList<E> extends AbstractList<E> implements RandomAccess, Ser
 
     @Override
     public E get(int index) {
+        if (index < 0 || index >= size) {
+            throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + size);
+        }
         return elementData[index];
     }
 
