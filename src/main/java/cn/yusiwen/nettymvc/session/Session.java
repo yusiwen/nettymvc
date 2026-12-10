@@ -1,11 +1,14 @@
 package cn.yusiwen.nettymvc.session;
 
 import java.net.InetSocketAddress;
+import java.time.Duration;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -20,7 +23,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelFuture;
 import reactor.core.publisher.Mono;
-import reactor.core.publisher.MonoSink;
+import reactor.core.publisher.Sinks;
 
 /**
  * @author yusiwen
@@ -33,9 +36,9 @@ public class Session {
     private static final Logger LOG = LoggerFactory.getLogger(Session.class);
 
     /**
-     * Rejected mono
+     * Default timeout for {@link #request(Message, Class)}.
      */
-    private static final Mono REJECTED = Mono.error(new RejectedExecutionException("客户端暂未响应，请勿重复发送"));
+    private static final Duration DEFAULT_REQUEST_TIMEOUT = Duration.ofSeconds(30);
 
     /**
      * Channel
@@ -92,7 +95,7 @@ public class Session {
     /**
      * Topic subscribers map
      */
-    private final Map<String, MonoSink> topicSubscribers = new ConcurrentHashMap<>();
+    private final Map<String, Sinks.One<Message>> topicSubscribers = new ConcurrentHashMap<>();
 
     public Session(SessionManager sessionManager, Channel channel, InetSocketAddress remoteAddress,
             Function<Session, Boolean> remover, boolean udp) {
@@ -274,20 +277,35 @@ public class Session {
      * @return Mono
      */
     public <T> Mono<T> request(Message request, Class<T> responseClass) {
+        return request(request, responseClass, DEFAULT_REQUEST_TIMEOUT);
+    }
+
+    /**
+     * As {@link #request(Message, Class)} but fails with a timeout when no response
+     * arrives within {@code timeout}.
+     *
+     * @param <T>
+     *            Response class type
+     * @param request
+     *            Message
+     * @param responseClass
+     *            Response class
+     * @param timeout
+     *            Maximum time to wait for the response
+     * @return Mono
+     */
+    public <T> Mono<T> request(Message request, Class<T> responseClass, Duration timeout) {
         String key = requestKey(request, responseClass);
-        Mono<T> receive = this.subscribe(key);
-        if (receive == null) {
-            return REJECTED;
+        Sinks.One<Message> sink = Sinks.one();
+        if (topicSubscribers.putIfAbsent(key, sink) != null) {
+            return Mono.error(new RejectedExecutionException("客户端暂未响应，请勿重复发送"));
         }
 
+        // The sink is registered before the write and buffers the value, so a
+        // response that arrives before the caller subscribes is not lost.
         ChannelFuture channelFuture = channel.writeAndFlush(AbstractPacket.of(this, request));
-        return Mono.create(sink -> channelFuture.addListener(future -> {
-            if (future.isSuccess()) {
-                sink.success(future);
-            } else {
-                sink.error(future.cause());
-            }
-        })).then(receive).doFinally(signal -> unsubscribe(key));
+        return mono(channelFuture).then(sink.asMono().map(responseClass::cast)).timeout(timeout)
+                .doFinally(signal -> unsubscribe(key));
     }
 
     /**
@@ -298,40 +316,49 @@ public class Session {
      * @return Boolean
      */
     public boolean response(Message message) {
-        MonoSink sink = topicSubscribers.get(responseKey(message));
-        if (sink != null) {
-            sink.success(message);
-            return true;
+        int responseSerialNo = message instanceof Response ? ((Response) message).getResponseSerialNo() : -1;
+        for (Class<?> type : typeHierarchy(message.getClass())) {
+            String key = responseSerialNo >= 0 ? type.getName() + '.' + responseSerialNo : type.getName();
+            Sinks.One<Message> sink = topicSubscribers.get(key);
+            if (sink != null && sink.tryEmitValue(message).isSuccess()) {
+                return true;
+            }
         }
         return false;
-    }
-
-    private Mono subscribe(String key) {
-        if (topicSubscribers.containsKey(key)) {
-            return null;
-        }
-        return Mono.create(sink -> topicSubscribers.put(key, sink));
     }
 
     private void unsubscribe(String key) {
         topicSubscribers.remove(key);
     }
 
-    private static String requestKey(Message request, Class responseClass) {
-        String className = responseClass.getName();
+    private static String requestKey(Message request, Class<?> responseClass) {
         if (Response.class.isAssignableFrom(responseClass)) {
-            int serialNo = request.getSerialNo();
-            return className + '.' + serialNo;
+            return responseClass.getName() + '.' + request.getSerialNo();
         }
-        return className;
+        return responseClass.getName();
     }
 
-    private static String responseKey(Object response) {
-        String className = response.getClass().getName();
-        if (response instanceof Response) {
-            int serialNo = ((Response) response).getResponseSerialNo();
-            return className + '.' + serialNo;
+    /**
+     * The declared response type may be an interface or a superclass, so a response
+     * is matched against every type it implements or extends.
+     *
+     * @param type
+     *            Response class
+     * @return All types the response may have been declared as
+     */
+    private static Set<Class<?>> typeHierarchy(Class<?> type) {
+        Set<Class<?>> types = new LinkedHashSet<>();
+        collectTypes(type, types);
+        return types;
+    }
+
+    private static void collectTypes(Class<?> type, Set<Class<?>> types) {
+        if (type == null || !types.add(type)) {
+            return;
         }
-        return className;
+        collectTypes(type.getSuperclass(), types);
+        for (Class<?> each : type.getInterfaces()) {
+            collectTypes(each, types);
+        }
     }
 }
