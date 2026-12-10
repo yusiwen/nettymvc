@@ -50,7 +50,7 @@ public class ClassUtils {
                             JarEntry jarEntry = jarEntries.nextElement();
                             String entryName = jarEntry.getName();
 
-                            if (entryName.startsWith(path) && entryName.endsWith(".class")) {
+                            if (isInPackage(entryName, path) && entryName.endsWith(".class")) {
                                 String className = entryName.substring(0, entryName.lastIndexOf(".")).replaceAll("/",
                                         ".");
                                 addClass(classList, className);
@@ -94,6 +94,20 @@ public class ClassUtils {
         } catch (Exception e) {
             throw new RuntimeException(e);
         }
+    }
+
+    /**
+     * A jar entry belongs to {@code packagePath} only when the next character is a
+     * separator, so scanning {@code com/foo} does not also pick up {@code com/foobar}.
+     *
+     * @param entryName
+     *            Jar entry name
+     * @param packagePath
+     *            Package path with '/' separators
+     * @return true when the entry is inside the package
+     */
+    static boolean isInPackage(String entryName, String packagePath) {
+        return entryName.startsWith(packagePath + "/");
     }
 
     private static void addClass(List<Class<?>> classList, String className) {
