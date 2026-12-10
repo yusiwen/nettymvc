@@ -51,8 +51,11 @@ public class ByteBufUtils {
      * @return If <code>haystack</code> is started with <code>prefix</code>
      */
     public static boolean startsWith(ByteBuf haystack, byte[] prefix) {
-        for (int i = 0, j = haystack.readerIndex(); i < prefix.length;) {
-            if (prefix[i++] != haystack.getByte(j++)) {
+        if (haystack.readableBytes() < prefix.length) {
+            return false;
+        }
+        for (int i = 0, j = haystack.readerIndex(); i < prefix.length; i++, j++) {
+            if (prefix[i] != haystack.getByte(j)) {
                 return false;
             }
         }
