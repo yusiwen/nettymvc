@@ -45,13 +45,23 @@
           maven = pkgs.maven;
         in
         {
-          # Proves the dev shell really contains the pinned toolchain.
-          toolchain = pkgs.runCommand "nettymvc-toolchain-check" { } ''
-            ${pkgs.jdk8}/bin/java -version 2>&1 | grep -q '1\.8\.0'
-            ${maven}/bin/mvn -v | grep -q 'Apache Maven ${maven.version}'
-            ${maven}/bin/mvn -v | grep -q 'Java version: 1\.8'
-            touch $out
-          '';
+          # Proves the dev shell really contains the pinned toolchain. Maven needs
+          # JAVA_HOME (or java on PATH) even for `mvn -v`.
+          toolchain =
+            pkgs.runCommand "nettymvc-toolchain-check"
+              {
+                JAVA_HOME = pkgs.jdk8.home;
+                nativeBuildInputs = [
+                  pkgs.jdk8
+                  maven
+                ];
+              }
+              ''
+                java -version 2>&1 | grep -q '1\.8\.0'
+                mvn -v | grep -q 'Apache Maven ${maven.version}'
+                mvn -v | grep -q 'Java version: 1\.8'
+                touch $out
+              '';
         }
       );
 
