@@ -37,8 +37,8 @@ public class UDPMessageAdapter extends ChannelInboundHandlerAdapter {
     private static final Logger LOG = LoggerFactory.getLogger(UDPMessageAdapter.class);
 
     /**
-     * Upper bound for the idle check interval. A long readerIdleTime still needs a
-     * regular wake-up so sessions created between checks are not ignored.
+     * Upper bound for the idle check interval. A long readerIdleTime still needs a regular wake-up so sessions created
+     * between checks are not ignored.
      */
     private static final long MAX_IDLE_CHECK_INTERVAL = 10_000L;
 

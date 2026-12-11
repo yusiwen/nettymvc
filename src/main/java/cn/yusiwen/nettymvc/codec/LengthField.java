@@ -49,8 +49,7 @@ public class LengthField {
         checkPositiveOrZero(initialBytesToStrip, "initialBytesToStrip");
         ObjectUtil.checkNotNull(prefix, "prefix");
         if (length != 2 && length != 3 && length != 4) {
-            throw new IllegalArgumentException(
-                    "lengthFieldLength must be 2, 3 or 4: " + length);
+            throw new IllegalArgumentException("lengthFieldLength must be 2, 3 or 4: " + length);
         }
         if (offset > maxFrameLength - length) {
             throw new IllegalArgumentException("maxFrameLength_LengthField (" + maxFrameLength

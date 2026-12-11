@@ -92,6 +92,21 @@
     </dependencies>
     <build>
         <plugins>
+            <!-- Maven 3.10 no longer exports plexus-utils to plugins; impsort needs
+                 DirectoryScanner, so provide it explicitly instead of pinning an
+                 old Maven. -->
+            <plugin>
+                <groupId>net.revelc.code</groupId>
+                <artifactId>impsort-maven-plugin</artifactId>
+                <version>${impsort.plugin}</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.codehaus.plexus</groupId>
+                        <artifactId>plexus-utils</artifactId>
+                        <version>3.5.1</version>
+                    </dependency>
+                </dependencies>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>

@@ -75,11 +75,8 @@ class AsyncBatchHandlerTest {
         Target target = new Target();
         Method method = Target.class.getMethod("batch", List.class);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> new AsyncBatchHandler(target, method, "batch", 0, 10, 20));
-        assertThrows(IllegalArgumentException.class,
-                () -> new AsyncBatchHandler(target, method, "batch", 1, 0, 20));
-        assertThrows(IllegalArgumentException.class,
-                () -> new AsyncBatchHandler(target, method, "batch", 1, 10, 0));
+        assertThrows(IllegalArgumentException.class, () -> new AsyncBatchHandler(target, method, "batch", 0, 10, 20));
+        assertThrows(IllegalArgumentException.class, () -> new AsyncBatchHandler(target, method, "batch", 1, 0, 20));
+        assertThrows(IllegalArgumentException.class, () -> new AsyncBatchHandler(target, method, "batch", 1, 10, 0));
     }
 }

@@ -26,13 +26,19 @@ NettyMVC is a lightweight MVC framework built on top of Netty for building high-
 
 ## Development environment
 
-The build is verified with **JDK 8 and Maven 3.6.3** (see [#13](https://github.com/yusiwen/nettymvc/issues/13)). Both versions are pinned by a Nix flake, so the shell does not depend on the toolchain installed system-wide:
+The build is pinned to **JDK 8** (see [#13](https://github.com/yusiwen/nettymvc/issues/13)); Maven 3.9/3.10 works as well. The Nix flake provides both, so the shell does not depend on the toolchain installed system-wide:
 
 ```bash
 direnv allow        # or: nix develop
 ```
 
-The shell provides `java` 1.8 and `mvn` 3.6.3. `./mvnw` works too; it pins the same Maven version. Run `nix flake check` to verify the shell contents.
+The shell provides `java` 1.8 and `mvn` 3.10. Run `nix flake check` to verify the shell contents.
+
+Formatting is opt-in so that a normal build never rewrites tracked files:
+
+```bash
+mvn -Pformat process-sources
+```
 
 ## Installation
 
