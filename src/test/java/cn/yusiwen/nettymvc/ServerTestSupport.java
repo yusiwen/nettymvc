@@ -119,8 +119,8 @@ final class ServerTestSupport {
     }
 
     /**
-     * Reads until the closing delimiter (the first byte is the opening one) or the
-     * size limit, so a split response cannot truncate the assertion.
+     * Reads until the closing delimiter (the first byte is the opening one) or the size limit, so a split response
+     * cannot truncate the assertion.
      */
     static String readDelimited(InputStream in, char delimiter, int maxChars) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();

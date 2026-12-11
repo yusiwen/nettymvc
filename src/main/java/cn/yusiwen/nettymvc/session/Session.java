@@ -281,8 +281,7 @@ public class Session {
     }
 
     /**
-     * As {@link #request(Message, Class)} but fails with a timeout when no response
-     * arrives within {@code timeout}.
+     * As {@link #request(Message, Class)} but fails with a timeout when no response arrives within {@code timeout}.
      *
      * @param <T>
      *            Response class type
@@ -339,8 +338,8 @@ public class Session {
     }
 
     /**
-     * The declared response type may be an interface or a superclass, so a response
-     * is matched against every type it implements or extends.
+     * The declared response type may be an interface or a superclass, so a response is matched against every type it
+     * implements or extends.
      *
      * @param type
      *            Response class

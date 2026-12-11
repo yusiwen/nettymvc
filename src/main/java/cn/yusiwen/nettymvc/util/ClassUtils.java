@@ -97,8 +97,8 @@ public class ClassUtils {
     }
 
     /**
-     * A jar entry belongs to {@code packagePath} only when the next character is a
-     * separator, so scanning {@code com/foo} does not also pick up {@code com/foobar}.
+     * A jar entry belongs to {@code packagePath} only when the next character is a separator, so scanning
+     * {@code com/foo} does not also pick up {@code com/foobar}.
      *
      * @param entryName
      *            Jar entry name
