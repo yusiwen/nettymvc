@@ -1,7 +1,7 @@
 # NettyMVC
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://GitHub.com/yusiwen/java-base-parent/graphs/commit-activity)
+[![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/yusiwen/nettymvc/graphs/commit-activity)
 [![GitHub tag](https://img.shields.io/github/v/tag/yusiwen/nettymvc.svg)](https://GitHub.com/yusiwen/nettymvc/tags/)
 [![Maven Central](https://img.shields.io/maven-central/v/cn.yusiwen/nettymvc.svg?label=Maven%20Central)](https://search.maven.org/search?q=g:%22cn.yusiwen%22%20AND%20a:%22nettymvc%22)
 
@@ -56,6 +56,8 @@ Add the following dependency to your Maven project:
 
 ### 1. Define your message encoder and decoder
 
+Encoder and decoder wrappers are shared across connections, so keep codec implementations thread-safe. In particular, do not store mutable per-connection state on a codec instance.
+
 ```java
 public class MyMessageDecoder implements MessageDecoder<MyMessage> {
     @Override
@@ -73,6 +75,8 @@ public class MyMessageEncoder implements MessageEncoder<MyMessage> {
 ```
 
 ### 2. Create an endpoint
+
+With `DefaultHandlerMapping`, give each `@Endpoint` class a public no-argument constructor so it can be instantiated by the scanner.
 
 ```java
 @Endpoint
@@ -127,7 +131,8 @@ NettyConfig.Builder builder = new NettyConfig.Builder()
     // Frame configuration
     .setMaxFrameLength(2048)
     .setDelimiterBytes(new byte[][] {"delimiter".getBytes(StandardCharsets.UTF_8)})
-    .setLengthField(new LengthField(0, 4, 0, 0))
+    // Binary frames start with "BIN", followed by a four-byte length.
+    .setLengthField(new LengthField("BIN".getBytes(StandardCharsets.UTF_8), 2048, 3, 4))
     
     // Message handling
     .setDecoder(new MyMessageDecoder())
